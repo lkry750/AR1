@@ -8,7 +8,6 @@
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
-  <canvas id="camera" aria-label="ARカメラ映像" hidden></canvas>
   <main id="setup">
     <h1>AR付箋</h1>
     <p>床の基準点を2か所タップして、A・B・C席に付箋を重ねます。</p>
@@ -19,13 +18,16 @@
     <button id="start" disabled>ARを開始</button>
     <p id="setup-status" role="status">準備しています…</p>
   </main>
-  <section id="controls" aria-label="AR操作" hidden>
+  <section id="ar-view" aria-label="AR画面" hidden>
+    <canvas id="camera" aria-label="ARカメラ映像"></canvas>
     <div id="instructions">
       <strong id="step"></strong>
       <p id="hint" role="status"></p>
     </div>
-    <button id="reset" disabled>位置合わせをやり直す</button>
-    <button id="exit">終了</button>
+    <div id="controls">
+      <button id="reset" hidden>位置を合わせ直す</button>
+      <button id="exit">終了</button>
+    </div>
   </section>
   <script type="module" src="./app.mjs"></script>
 </body>

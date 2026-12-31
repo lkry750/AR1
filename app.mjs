@@ -2,7 +2,7 @@ import {calibrate} from './calibration.mjs'
 
 const canvas = document.querySelector('#camera')
 const setup = document.querySelector('#setup')
-const controls = document.querySelector('#controls')
+const arView = document.querySelector('#ar-view')
 const setupStatus = document.querySelector('#setup-status')
 const start = document.querySelector('#start')
 const reset = document.querySelector('#reset')
@@ -14,6 +14,7 @@ let classroom
 let XR8
 let THREE
 let overlays
+let cameraReady = false
 let tracking = false
 let firstPoint
 let aligned = false
@@ -54,13 +55,16 @@ function loadEngine() {
 }
 
 function updateGuide() {
-  reset.disabled = !firstPoint && !aligned
-  if (!tracking) {
+  reset.hidden = !firstPoint && !aligned
+  if (!cameraReady) {
+    step.textContent = 'カメラを起動しています'
+    hint.textContent = '許可を求められたら、カメラの使用を許可してください。'
+  } else if (!tracking) {
     step.textContent = '床を認識しています'
     hint.textContent = '床を映しながら、端末をゆっくり左右に動かしてください。'
   } else if (aligned) {
     step.textContent = 'A・B・C席を表示中'
-    hint.textContent = '歩き回ったあと、元の位置から付箋のずれを確認してください。'
+    hint.textContent = ''
   } else if (firstPoint) {
     step.textContent = '2 / 2　床の基準点②'
     hint.textContent = '同じ床に貼った②の印の中央をタップしてください。'
@@ -117,14 +121,17 @@ function placePoint(event) {
   const bounds = canvas.getBoundingClientRect()
   const x = (event.clientX - bounds.left) / bounds.width
   const y = (event.clientY - bounds.top) / bounds.height
+  if (!(x >= 0 && x <= 1 && y >= 0 && y <= 1)) return
+
   const [hit] = XR8.XrController.hitTest(x, y, ['FEATURE_POINT'])
-  if (!hit || ![hit.position.x, hit.position.y, hit.position.z].every(Number.isFinite)) {
+  const point = hit?.position
+  if (!point || ![point.x, point.y, point.z].every(Number.isFinite)) {
     hint.textContent = '床の位置を取得できませんでした。印の周囲をゆっくり映してから再度タップしてください。'
     return
   }
 
   if (!firstPoint) {
-    firstPoint = {...hit.position}
+    firstPoint = {...point}
     const marker = makeSprite('①')
     marker.position.set(firstPoint.x, firstPoint.y + 0.06, firstPoint.z)
     marker.scale.set(0.16, 0.08, 1)
@@ -135,13 +142,13 @@ function placePoint(event) {
 
   let mapSeat
   try {
-    mapSeat = calibrate(firstPoint, hit.position, classroom.baselineMeters)
+    mapSeat = calibrate(firstPoint, point, classroom.baselineMeters)
   } catch (error) {
     hint.textContent = error.message
     return
   }
 
-  const scale = Math.hypot(hit.position.x - firstPoint.x, hit.position.z - firstPoint.z) /
+  const scale = Math.hypot(point.x - firstPoint.x, point.z - firstPoint.z) /
     classroom.baselineMeters
   clearPlacement()
   for (const seat of classroom.seats) {
@@ -157,20 +164,33 @@ function placePoint(event) {
 
 function showFailure(error) {
   console.error(error)
-  controls.hidden = true
-  canvas.hidden = true
+  arView.hidden = true
   setup.hidden = false
   start.disabled = true
   setupStatus.textContent = 'ARを起動できませんでした。カメラ・モーションの権限を確認し、ページを再読み込みしてください。'
 }
 
+// Match the drawing buffer to the full viewport so XR8 uses the same aspect
+// ratio for the camera image, overlay projection and tap coordinates.
+function resizeCamera() {
+  const {width, height} = arView.getBoundingClientRect()
+  if (width <= 0 || height <= 0) return
+
+  const pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5)
+  const bufferWidth = Math.round(width * pixelRatio)
+  const bufferHeight = Math.round(height * pixelRatio)
+  if (canvas.width !== bufferWidth) canvas.width = bufferWidth
+  if (canvas.height !== bufferHeight) canvas.height = bufferHeight
+}
+
 function startAR() {
   setup.hidden = true
-  controls.hidden = false
-  canvas.hidden = false
+  arView.hidden = false
+  resizeCamera()
   updateGuide()
 
   try {
+    const viewportObserver = new ResizeObserver(resizeCamera)
     XR8.XrController.configure({scale: 'absolute'})
     XR8.addCameraPipelineModules([
       XR8.GlTextureRenderer.pipelineModule(),
@@ -178,7 +198,14 @@ function startAR() {
       XR8.XrController.pipelineModule(),
       {
         name: 'seat-notes',
+        onAttach: () => viewportObserver.observe(arView),
+        onDetach: () => viewportObserver.disconnect(),
+        onVideoSizeChange: resizeCamera,
+        onCanvasSizeChange: resizeCamera,
+        onDeviceOrientationChange: resizeCamera,
         onStart: () => {
+          cameraReady = true
+          updateGuide()
           const {scene, camera} = XR8.Threejs.xrScene()
           overlays = new THREE.Group()
           overlays.visible = false

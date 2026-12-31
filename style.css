@@ -10,11 +10,12 @@ body { margin: 0; }
 main {
   max-width: 30rem;
   margin: auto;
-  padding: max(2rem, env(safe-area-inset-top)) 1.25rem 1rem;
+  padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+    max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
 }
-h1 { font-size: 2.4rem; margin: 0; }
+h1 { font-size: clamp(1.9rem, 7vw, 2.4rem); margin: 0; }
 p { margin: .4rem 0; }
-figure { margin: 1.5rem 0; }
+figure { margin: .85rem 0; }
 img { display: block; width: 100%; border-radius: .9rem; }
 figcaption, #setup-status { color: #c3d3d0; font-size: .9rem; margin-top: .6rem; }
 button {
@@ -29,21 +30,51 @@ button {
 }
 button:disabled { opacity: .55; }
 #start { width: 100%; }
-#camera { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; }
-#controls { position: fixed; inset: 0; pointer-events: none; }
+#ar-view {
+  position: fixed;
+  inset: 0 0 auto;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: #101719;
+}
+#camera {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  display: block;
+  margin: 0;
+  touch-action: none;
+}
+#instructions, #controls {
+  position: absolute;
+  z-index: 1;
+  left: max(.5rem, env(safe-area-inset-left));
+  right: max(.5rem, env(safe-area-inset-right));
+  pointer-events: none;
+}
 #instructions {
-  position: absolute;
-  top: max(.75rem, env(safe-area-inset-top));
-  left: max(.75rem, env(safe-area-inset-left));
-  right: max(.75rem, env(safe-area-inset-right));
-  background: #152326ed;
-  padding: .65rem .85rem;
-  border-radius: .75rem;
+  top: max(.5rem, env(safe-area-inset-top));
+  width: fit-content;
+  max-width: calc(100% - max(.5rem, env(safe-area-inset-left)) - max(.5rem, env(safe-area-inset-right)));
+  background: #152326e8;
+  padding: .35rem .65rem;
+  border-radius: .65rem;
+  line-height: 1.35;
 }
-#controls button {
-  position: absolute;
-  bottom: max(.75rem, env(safe-area-inset-bottom));
-  pointer-events: auto;
+#hint {
+  margin: .15rem 0 0;
+  font-size: .875rem;
 }
-#reset { left: max(.75rem, env(safe-area-inset-left)); }
-#exit { right: max(.75rem, env(safe-area-inset-right)); }
+#hint:empty { margin: 0; }
+#controls {
+  bottom: max(.5rem, env(safe-area-inset-bottom));
+  display: flex;
+  gap: .5rem;
+  justify-content: space-between;
+  align-items: end;
+}
+#controls button { pointer-events: auto; }
+#exit { margin-left: auto; }
