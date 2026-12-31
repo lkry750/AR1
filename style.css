@@ -1,0 +1,49 @@
+:root {
+  color-scheme: dark;
+  font: 16px/1.6 system-ui, sans-serif;
+  color: #f3f7f6;
+  background: #152326;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; }
+main {
+  max-width: 30rem;
+  margin: auto;
+  padding: max(2rem, env(safe-area-inset-top)) 1.25rem 1rem;
+}
+h1 { font-size: 2.4rem; margin: 0; }
+p { margin: .4rem 0; }
+figure { margin: 1.5rem 0; }
+img { display: block; width: 100%; border-radius: .9rem; }
+figcaption, #setup-status { color: #c3d3d0; font-size: .9rem; margin-top: .6rem; }
+button {
+  font: inherit;
+  font-weight: 700;
+  border: 0;
+  border-radius: .65rem;
+  min-height: 44px;
+  padding: .55rem .95rem;
+  background: #ffdd88;
+  color: #202b2b;
+}
+button:disabled { opacity: .55; }
+#start { width: 100%; }
+#camera { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; }
+#controls { position: fixed; inset: 0; pointer-events: none; }
+#instructions {
+  position: absolute;
+  top: max(.75rem, env(safe-area-inset-top));
+  left: max(.75rem, env(safe-area-inset-left));
+  right: max(.75rem, env(safe-area-inset-right));
+  background: #152326ed;
+  padding: .65rem .85rem;
+  border-radius: .75rem;
+}
+#controls button {
+  position: absolute;
+  bottom: max(.75rem, env(safe-area-inset-bottom));
+  pointer-events: auto;
+}
+#reset { left: max(.75rem, env(safe-area-inset-left)); }
+#exit { right: max(.75rem, env(safe-area-inset-right)); }
